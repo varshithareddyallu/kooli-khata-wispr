@@ -352,7 +352,7 @@ async function startMeter(){
       meter.raf = requestAnimationFrame(tick);
     };
     tick();
-  } catch(e){ if (e && e.name === 'NotAllowedError') showMsg('⚠ Microphone is blocked. Click the lock icon in the address bar, allow Microphone, and reload. Or type below.'); }
+  } catch(e){ if (e && e.name === 'NotAllowedError') showMsg('⚠ Microphone is blocked. Click the lock icon in the address bar, allow Microphone, and reload. Or type below (Wispr Flow dictation works in the box too).'); }
 }
 function stopMeter(){
   if (!meter) return;
@@ -360,13 +360,13 @@ function stopMeter(){
   document.querySelectorAll('#wave i').forEach(b => { b.style.animation = ''; b.style.height = ''; });
   meter = null;
 }
-function listen(onFinal){
+function listen(onFinal, attempt = 0){
   if (!SR){ toast('Voice input needs Chrome or Edge. You can type below.'); $('#typed').focus(); return; }
-  if (live){ try { rec.stop(); } catch(e){} return; }
+  if (live && attempt === 0){ try { rec.stop(); } catch(e){} return; }
   try { speechSynthesis && speechSynthesis.cancel(); } catch(e){}
   rec = new SR(); rec.lang = S.lang; rec.interimResults = true; rec.maxAlternatives = 1; rec.continuous = false;
   let silenceStop = setTimeout(()=>{ try{ rec.stop(); }catch(e){} }, 15000);
-  let finalText = '', lastInterim = '';
+  let finalText = '', lastInterim = '', retry = false;
   rec.onstart = () => { live = true; $('#mic').classList.add('live'); $('#mic-label').textContent = T().listening; $('#wave').hidden = false; $('#heard').textContent = ''; };
   rec.onresult = (ev) => {
     let interim = '';
@@ -374,10 +374,12 @@ function listen(onFinal){
     lastInterim = interim; $('#heard').textContent = '“' + (finalText + interim).trim() + '”';
   };
   rec.onerror = (ev) => {
+    // the speech service drops out now and then: quietly try once more before showing an error
+    if (attempt === 0 && (ev.error === 'network' || ev.error === 'no-speech') && !finalText && !lastInterim){ retry = true; return; }
     const ua = navigator.userAgent, isEdge = /Edg\//.test(ua);
     const M = {
-      'not-allowed': 'Microphone is blocked. Click the lock icon in the address bar, allow Microphone, and reload. Or type below.',
-      'service-not-allowed': 'This browser blocked its speech service. If you opened the link from WhatsApp or another app, open it in Chrome itself (⋮ → Open in Chrome). Or type below.',
+      'not-allowed': 'Microphone is blocked. Click the lock icon in the address bar, allow Microphone, and reload. Or type below (Wispr Flow dictation works in the box too).',
+      'service-not-allowed': 'This browser blocked its speech service. If you opened the link from WhatsApp or another app, open it in Chrome itself (⋮ → Open in Chrome). Or type below (Wispr Flow dictation works in the box too).',
       'no-speech': 'No speech heard. Tap the mic and start talking straight away. If it keeps happening, check the right mic is selected and no other app (e.g. Wispr Flow) is using it.',
       'audio-capture': 'No microphone found. Plug one in or pick it in Windows Sound settings → Input.',
       'network': 'The speech service could not be reached. ' + (isEdge ? 'Edge often fails here: open the page in Google Chrome.' : 'Check your internet, or open the page in Google Chrome.'),
@@ -387,7 +389,7 @@ function listen(onFinal){
     const msg = M[ev.error] || ('Speech error: ' + ev.error + '. Open the page in Google Chrome, or type below.');
     showMsg('⚠ ' + msg); toast(msg.split('.')[0]);
   };
-  rec.onend = () => { live = false; $('#mic').classList.remove('live'); $('#mic-label').textContent = T().mic; $('#wave').hidden = true; clearTimeout(silenceStop); const said = (finalText.trim() || lastInterim.trim()); if (said) onFinal(said); };
+  rec.onend = () => { live = false; $('#mic').classList.remove('live'); $('#mic-label').textContent = T().mic; $('#wave').hidden = true; clearTimeout(silenceStop); if (retry){ setTimeout(()=>listen(onFinal, 1), 250); return; } const said = (finalText.trim() || lastInterim.trim()); if (said) onFinal(said); };
   try { rec.start(); } catch(e){ toast('Could not start the mic.'); }
 }
 
