@@ -383,6 +383,7 @@ function listen(onFinal){
       'network': 'The speech service could not be reached. ' + (isEdge ? 'Edge often fails here: open the page in Google Chrome.' : 'Check your internet, or open the page in Google Chrome.'),
       'language-not-supported': 'This browser cannot recognise this language. Open the page in Google Chrome, or switch to English.'
     };
+    if (isEdge && !/^(hi|en)/.test(S.lang) && (ev.error === 'no-speech' || ev.error === 'network')) M[ev.error] = 'Edge cannot recognise this language by voice. Open this page in Google Chrome for Kannada, Telugu and Tamil, or type below.';
     const msg = M[ev.error] || ('Speech error: ' + ev.error + '. Open the page in Google Chrome, or type below.');
     showMsg('⚠ ' + msg); toast(msg.split('.')[0]);
   };
@@ -536,6 +537,10 @@ function applyLang(){
   const LN = {'hi-IN':'हिंदी','te-IN':'తెలుగు','kn-IN':'ಕನ್ನಡ','ta-IN':'தமிழ்','en-IN':'English'};
   $('#langs').innerHTML = Object.entries(LN).map(([k,v])=>`<button class="chip${k===S.lang?' on':''}" data-l="${k}" aria-pressed="${k===S.lang}">${v}</button>`).join('');
   $('#langs').querySelectorAll('[data-l]').forEach(b => b.onclick = () => { S.lang = b.dataset.l; save(); applyLang(); if (pending) renderConfirm(); });
+  const edgeWarn = /Edg\//.test(navigator.userAgent) && !/^(hi|en)/.test(S.lang);
+  $('#t-hint').insertAdjacentHTML('afterend', '');
+  let ew = document.getElementById('edge-warn'); if (!ew){ ew = document.createElement('div'); ew.id = 'edge-warn'; ew.className = 'flag warn'; $('#t-hint').after(ew); }
+  ew.hidden = !edgeWarn; ew.textContent = 'Voice in this language needs Google Chrome. In Edge, type the sentence or tap a sample below.';
   $('#samples').innerHTML = t.samples.map((s,i)=>`<button class="chip" data-s="${i}">“${esc(s)}”</button>`).join('');
   $('#samples').querySelectorAll('[data-s]').forEach(b => b.onclick = () => handle(t.samples[+b.dataset.s]));
 }
