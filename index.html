@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kooli Khata</title>
+<meta name="description" content="Kooli Khata: a voice wage diary for daily-wage workers. Speak one sentence after work, get a dated, tamper-evident record of every rupee owed.">
+<meta name="theme-color" content="#1f5f4a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231f5f4a'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='%23f6c453' font-family='sans-serif' font-weight='700'%3E%E2%82%B9%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+  <div>
+    <h1 id="t-title">Kooli Khata</h1>
+    <div class="sub" id="t-sub">Bolo. Hisaab hamesha saath.</div>
+  </div>
+  <select id="lang" aria-label="Language">
+    <option value="hi-IN">हिंदी</option>
+    <option value="te-IN">తెలుగు</option>
+    <option value="kn-IN">ಕನ್ನಡ</option>
+    <option value="ta-IN">தமிழ்</option>
+    <option value="en-IN">English</option>
+  </select>
+</header>
+
+<main>
+  <!-- SPEAK -->
+  <section class="tab on" id="tab-speak">
+    <div class="card">
+      <div class="mic-wrap">
+        <button id="mic" aria-label="Tap and speak">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg>
+          <span id="mic-label">Bolo</span>
+        </button>
+        <div id="wave" class="wave" hidden><i></i><i></i><i></i><i></i><i></i></div>
+        <div id="heard"></div>
+        <div class="hint" id="t-hint">Kaam ke baad ek baat bolo: kiske yahan kaam kiya, kitna bola, kitna diya.</div>
+      </div>
+      <div class="typed no-print">
+        <input id="typed" placeholder="…or type it here" aria-label="Type instead">
+        <button class="btn" id="typed-go">Go</button>
+      </div>
+    </div>
+
+    <div id="confirm" class="card" hidden></div>
+
+    <div class="card no-print">
+      <div class="small muted" style="margin-bottom:8px" id="t-try">Try a sample (no mic needed):</div>
+      <div class="chips" id="samples"></div>
+    </div>
+  </section>
+
+  <!-- BALANCES -->
+  <section class="tab" id="tab-hisaab">
+    <div class="card">
+      <div class="muted small" id="t-totaldue">Total still owed to you</div>
+      <div class="row" style="align-items:center">
+        <div class="big-num" id="total-due">₹0</div>
+        <button class="spk" style="flex:0 0 44px" id="say-total" aria-label="Read aloud">🔊</button>
+      </div>
+      <div class="small muted" id="total-sub"></div>
+    </div>
+    <div class="card" id="emp-list"></div>
+  </section>
+
+  <!-- STATEMENT -->
+  <section class="tab" id="tab-stmt">
+    <div class="card no-print">
+      <label for="stmt-emp" id="t-for">Statement for</label>
+      <select id="stmt-emp"></select>
+      <div class="row" style="margin-top:12px">
+        <button class="btn primary" id="print">🖨 Print / Save PDF</button>
+        <button class="btn" id="share">📤 Share</button>
+      </div>
+    </div>
+    <div class="card" id="stmt"></div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section class="tab" id="tab-me">
+    <div class="card">
+      <label for="me-name">Your name (on the statement)</label>
+      <input id="me-name" placeholder="e.g. Ravi Kumar">
+      <label for="me-phone">Phone (optional)</label>
+      <input id="me-phone" inputmode="tel" placeholder="">
+      <label for="me-min">Notified minimum daily wage for your work, ₹</label>
+      <input id="me-min" inputmode="numeric" placeholder="e.g. 500">
+      <div class="small muted" style="margin-top:6px">Check your state's notified rate for your skill level (labour department website or a union/NGO). Kooli Khata flags any day promised below it, so your diary also proves underpayment.</div>
+      <label for="me-place">Usual work area (on the statement)</label>
+      <input id="me-place" placeholder="e.g. Whitefield, Bengaluru">
+    </div>
+    <div class="card">
+      <div class="row">
+        <button class="btn" id="load-demo">Load demo data</button>
+        <button class="btn danger" id="wipe">Erase all</button>
+      </div>
+      <div class="small muted" style="margin-top:10px">Everything stays on this phone. Each entry is chained to the one before with a SHA-256 hash, so a changed or deleted entry shows up on the statement.</div>
+    </div>
+    <div class="card small muted">
+      <b>Kooli Khata</b> · built by voice for <i>India Runs on Voice</i>. Speech recognition and read-back use the browser's built-in engines (best in Chrome on Android). Works in Hindi, Telugu, Kannada, Tamil and English, including mixed sentences.
+    </div>
+  </section>
+</main>
+
+<nav>
+  <button class="on" data-tab="speak"><span class="i">🎙</span><span id="n-speak">Bolo</span></button>
+  <button data-tab="hisaab"><span class="i">₹</span><span id="n-hisaab">Hisaab</span></button>
+  <button data-tab="stmt"><span class="i">📄</span><span id="n-stmt">Statement</span></button>
+  <button data-tab="me"><span class="i">⚙</span><span id="n-me">Me</span></button>
+</nav>
+<div class="toast" id="toast"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
