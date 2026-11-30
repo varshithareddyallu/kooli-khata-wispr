@@ -493,6 +493,9 @@ function applyLang(){
   $('#t-title').textContent = t.title; $('#t-sub').textContent = t.sub; $('#mic-label').textContent = t.mic; $('#t-hint').textContent = t.hint;
   $('#t-try').textContent = t.try; $('#t-totaldue').textContent = t.totaldue; $('#t-for').textContent = t.for;
   ['speak','hisaab','stmt','me'].forEach((k,i)=> $('#n-'+k).textContent = t.nav[i]);
+  const LN = {'hi-IN':'हिंदी','te-IN':'తెలుగు','kn-IN':'ಕನ್ನಡ','ta-IN':'தமிழ்','en-IN':'English'};
+  $('#langs').innerHTML = Object.entries(LN).map(([k,v])=>`<button class="chip${k===S.lang?' on':''}" data-l="${k}" aria-pressed="${k===S.lang}">${v}</button>`).join('');
+  $('#langs').querySelectorAll('[data-l]').forEach(b => b.onclick = () => { S.lang = b.dataset.l; save(); applyLang(); if (pending) renderConfirm(); });
   $('#samples').innerHTML = t.samples.map((s,i)=>`<button class="chip" data-s="${i}">“${esc(s)}”</button>`).join('');
   $('#samples').querySelectorAll('[data-s]').forEach(b => b.onclick = () => handle(t.samples[+b.dataset.s]));
 }

@@ -94,3 +94,4 @@ td.n,th.n{text-align:right;white-space:nowrap}
   #tab-stmt{display:block!important}
   .card{box-shadow:none;border:1px solid #999}
 }
+.chip.on{background:var(--brand);color:var(--brand-ink);border-color:transparent;font-weight:700}
