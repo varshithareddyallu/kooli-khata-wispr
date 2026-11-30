@@ -366,12 +366,12 @@ function listen(onFinal){
   try { speechSynthesis && speechSynthesis.cancel(); } catch(e){}
   rec = new SR(); rec.lang = S.lang; rec.interimResults = true; rec.maxAlternatives = 1; rec.continuous = false;
   let silenceStop = setTimeout(()=>{ try{ rec.stop(); }catch(e){} }, 15000);
-  let finalText = '';
+  let finalText = '', lastInterim = '';
   rec.onstart = () => { live = true; $('#mic').classList.add('live'); $('#mic-label').textContent = T().listening; $('#wave').hidden = false; $('#heard').textContent = ''; };
   rec.onresult = (ev) => {
     let interim = '';
     for (let i = ev.resultIndex; i < ev.results.length; i++){ const r = ev.results[i]; if (r.isFinal) finalText += r[0].transcript; else interim += r[0].transcript; }
-    $('#heard').textContent = '“' + (finalText + interim).trim() + '”';
+    lastInterim = interim; $('#heard').textContent = '“' + (finalText + interim).trim() + '”';
   };
   rec.onerror = (ev) => {
     const ua = navigator.userAgent, isEdge = /Edg\//.test(ua);
@@ -387,7 +387,7 @@ function listen(onFinal){
     const msg = M[ev.error] || ('Speech error: ' + ev.error + '. Open the page in Google Chrome, or type below.');
     showMsg('⚠ ' + msg); toast(msg.split('.')[0]);
   };
-  rec.onend = () => { stopMeter(); live = false; $('#mic').classList.remove('live'); $('#mic-label').textContent = T().mic; $('#wave').hidden = true; if (finalText.trim()) onFinal(finalText.trim()); };
+  rec.onend = () => { stopMeter(); live = false; $('#mic').classList.remove('live'); $('#mic-label').textContent = T().mic; $('#wave').hidden = true; clearTimeout(silenceStop); const said = (finalText.trim() || lastInterim.trim()); if (said) onFinal(said); };
   try { rec.start(); } catch(e){ toast('Could not start the mic.'); }
   startMeter();
 }
