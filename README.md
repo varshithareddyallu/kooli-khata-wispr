@@ -10,6 +10,8 @@ Kooli Khata works out the **employer, daily rate, number of days, amount paid an
 
 Built for the *India Runs on Voice* hackathon (Scaler × Wispr Flow), Round 2. Track: Civic services / Small business.
 
+**Live demo:** https://varshithareddyallu.github.io/kooli-khata-wispr/ (open in Chrome, allow the mic)
+
 ## Run it
 
 ```bash
