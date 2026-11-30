@@ -364,13 +364,14 @@ function listen(onFinal, attempt = 0){
   if (!SR){ toast('Voice input needs Chrome or Edge. You can type below.'); $('#typed').focus(); return; }
   if (live && attempt === 0){ try { rec.stop(); } catch(e){} return; }
   try { speechSynthesis && speechSynthesis.cancel(); } catch(e){}
-  rec = new SR(); rec.lang = S.lang; rec.interimResults = true; rec.maxAlternatives = 1; rec.continuous = false;
+  rec = new SR(); rec.lang = S.lang; rec.interimResults = true; rec.maxAlternatives = 1; rec.continuous = true; let pauseStop = null;
   let silenceStop = setTimeout(()=>{ try{ rec.stop(); }catch(e){} }, 15000);
   let finalText = '', lastInterim = '', retry = false;
   rec.onstart = () => { live = true; $('#mic').classList.add('live'); $('#mic-label').textContent = T().listening; $('#wave').hidden = false; $('#heard').textContent = ''; };
   rec.onresult = (ev) => {
     let interim = '';
     for (let i = ev.resultIndex; i < ev.results.length; i++){ const r = ev.results[i]; if (r.isFinal) finalText += r[0].transcript; else interim += r[0].transcript; }
+    clearTimeout(pauseStop); pauseStop = setTimeout(()=>{ try{ rec.stop(); }catch(e){} }, 1800);
     lastInterim = interim; $('#heard').textContent = '“' + (finalText + interim).trim() + '”';
   };
   rec.onerror = (ev) => {
@@ -389,7 +390,7 @@ function listen(onFinal, attempt = 0){
     const msg = M[ev.error] || ('Speech error: ' + ev.error + '. Open the page in Google Chrome, or type below.');
     showMsg('⚠ ' + msg); toast(msg.split('.')[0]);
   };
-  rec.onend = () => { live = false; $('#mic').classList.remove('live'); $('#mic-label').textContent = T().mic; $('#wave').hidden = true; clearTimeout(silenceStop); if (retry){ setTimeout(()=>listen(onFinal, 1), 250); return; } const said = (finalText.trim() || lastInterim.trim()); if (said) onFinal(said); };
+  rec.onend = () => { live = false; $('#mic').classList.remove('live'); $('#mic-label').textContent = T().mic; $('#wave').hidden = true; clearTimeout(silenceStop); clearTimeout(pauseStop); if (retry){ setTimeout(()=>listen(onFinal, 1), 250); return; } const said = (finalText.trim() || lastInterim.trim()); if (said) onFinal(said); };
   try { rec.start(); } catch(e){ toast('Could not start the mic.'); }
 }
 
