@@ -377,8 +377,8 @@ function listen(onFinal){
     const ua = navigator.userAgent, isEdge = /Edg\//.test(ua);
     const M = {
       'not-allowed': 'Microphone is blocked. Click the lock icon in the address bar, allow Microphone, and reload. Or type below.',
-      'service-not-allowed': 'This browser blocked its speech service. Open the page in Google Chrome, or type below.',
-      'no-speech': 'No speech heard. Check the level bar moves when you talk. If it stays flat, the wrong mic is selected (Windows Sound settings → Input), or another app (e.g. Wispr Flow) is holding the mic.',
+      'service-not-allowed': 'This browser blocked its speech service. If you opened the link from WhatsApp or another app, open it in Chrome itself (⋮ → Open in Chrome). Or type below.',
+      'no-speech': 'No speech heard. Tap the mic and start talking straight away. If it keeps happening, check the right mic is selected and no other app (e.g. Wispr Flow) is using it.',
       'audio-capture': 'No microphone found. Plug one in or pick it in Windows Sound settings → Input.',
       'network': 'The speech service could not be reached. ' + (isEdge ? 'Edge often fails here: open the page in Google Chrome.' : 'Check your internet, or open the page in Google Chrome.'),
       'language-not-supported': 'This browser cannot recognise this language. Open the page in Google Chrome, or switch to English.'
@@ -387,9 +387,8 @@ function listen(onFinal){
     const msg = M[ev.error] || ('Speech error: ' + ev.error + '. Open the page in Google Chrome, or type below.');
     showMsg('⚠ ' + msg); toast(msg.split('.')[0]);
   };
-  rec.onend = () => { stopMeter(); live = false; $('#mic').classList.remove('live'); $('#mic-label').textContent = T().mic; $('#wave').hidden = true; clearTimeout(silenceStop); const said = (finalText.trim() || lastInterim.trim()); if (said) onFinal(said); };
+  rec.onend = () => { live = false; $('#mic').classList.remove('live'); $('#mic-label').textContent = T().mic; $('#wave').hidden = true; clearTimeout(silenceStop); const said = (finalText.trim() || lastInterim.trim()); if (said) onFinal(said); };
   try { rec.start(); } catch(e){ toast('Could not start the mic.'); }
-  startMeter();
 }
 
 /* ---------------- flow ---------------- */
