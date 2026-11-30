@@ -334,11 +334,38 @@ const dueFor = (name) => (balances().find(b=>b.name===name)||{due:0}).due;
 /* ---------------- speech recognition ---------------- */
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 let rec = null, live = false;
+/* live mic level, so the worker (and we) can see sound is arriving */
+let meter = null;
+async function startMeter(){
+  stopMeter();
+  try {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+    const stream = await navigator.mediaDevices.getUserMedia({audio:true});
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const an = ctx.createAnalyser(); an.fftSize = 512; ctx.createMediaStreamSource(stream).connect(an);
+    const buf = new Uint8Array(an.fftSize), bars = [...document.querySelectorAll('#wave i')];
+    meter = { stream, ctx, raf: 0 };
+    const tick = () => {
+      an.getByteTimeDomainData(buf); let peak = 0; for (const v of buf) peak = Math.max(peak, Math.abs(v - 128));
+      const lvl = Math.min(1, peak / 60);
+      bars.forEach((b,i) => { b.style.animation = 'none'; b.style.height = (4 + lvl * 20 * (0.6 + 0.4*Math.sin(i + Date.now()/120))) + 'px'; });
+      meter.raf = requestAnimationFrame(tick);
+    };
+    tick();
+  } catch(e){ if (e && e.name === 'NotAllowedError') showMsg('⚠ Microphone is blocked. Click the lock icon in the address bar, allow Microphone, and reload. Or type below.'); }
+}
+function stopMeter(){
+  if (!meter) return;
+  cancelAnimationFrame(meter.raf); try { meter.stream.getTracks().forEach(t=>t.stop()); meter.ctx.close(); } catch(e){}
+  document.querySelectorAll('#wave i').forEach(b => { b.style.animation = ''; b.style.height = ''; });
+  meter = null;
+}
 function listen(onFinal){
   if (!SR){ toast('Voice input needs Chrome or Edge. You can type below.'); $('#typed').focus(); return; }
   if (live){ try { rec.stop(); } catch(e){} return; }
   try { speechSynthesis && speechSynthesis.cancel(); } catch(e){}
   rec = new SR(); rec.lang = S.lang; rec.interimResults = true; rec.maxAlternatives = 1; rec.continuous = false;
+  let silenceStop = setTimeout(()=>{ try{ rec.stop(); }catch(e){} }, 15000);
   let finalText = '';
   rec.onstart = () => { live = true; $('#mic').classList.add('live'); $('#mic-label').textContent = T().listening; $('#wave').hidden = false; $('#heard').textContent = ''; };
   rec.onresult = (ev) => {
@@ -346,9 +373,22 @@ function listen(onFinal){
     for (let i = ev.resultIndex; i < ev.results.length; i++){ const r = ev.results[i]; if (r.isFinal) finalText += r[0].transcript; else interim += r[0].transcript; }
     $('#heard').textContent = '“' + (finalText + interim).trim() + '”';
   };
-  rec.onerror = (ev) => { if (ev.error === 'not-allowed') toast('Microphone blocked. Allow it in the browser, or type below.'); else if (ev.error === 'no-speech') toast('Didn\'t hear anything. Tap and try again.'); };
-  rec.onend = () => { live = false; $('#mic').classList.remove('live'); $('#mic-label').textContent = T().mic; $('#wave').hidden = true; if (finalText.trim()) onFinal(finalText.trim()); };
+  rec.onerror = (ev) => {
+    const ua = navigator.userAgent, isEdge = /Edg\//.test(ua);
+    const M = {
+      'not-allowed': 'Microphone is blocked. Click the lock icon in the address bar, allow Microphone, and reload. Or type below.',
+      'service-not-allowed': 'This browser blocked its speech service. Open the page in Google Chrome, or type below.',
+      'no-speech': 'No speech heard. Check the level bar moves when you talk. If it stays flat, the wrong mic is selected (Windows Sound settings → Input), or another app (e.g. Wispr Flow) is holding the mic.',
+      'audio-capture': 'No microphone found. Plug one in or pick it in Windows Sound settings → Input.',
+      'network': 'The speech service could not be reached. ' + (isEdge ? 'Edge often fails here: open the page in Google Chrome.' : 'Check your internet, or open the page in Google Chrome.'),
+      'language-not-supported': 'This browser cannot recognise this language. Open the page in Google Chrome, or switch to English.'
+    };
+    const msg = M[ev.error] || ('Speech error: ' + ev.error + '. Open the page in Google Chrome, or type below.');
+    showMsg('⚠ ' + msg); toast(msg.split('.')[0]);
+  };
+  rec.onend = () => { stopMeter(); live = false; $('#mic').classList.remove('live'); $('#mic-label').textContent = T().mic; $('#wave').hidden = true; if (finalText.trim()) onFinal(finalText.trim()); };
   try { rec.start(); } catch(e){ toast('Could not start the mic.'); }
+  startMeter();
 }
 
 /* ---------------- flow ---------------- */
